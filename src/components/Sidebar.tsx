@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bot,
+  Gauge,
   FileSpreadsheet,
   FolderKanban,
   HelpCircle,
@@ -16,7 +17,7 @@ interface SidebarProps {
   activeSection: ActiveSection;
   onSelectSection: (section: ActiveSection) => void;
   datasetMeta: DatasetMeta;
-  dashboardUsesOneC: boolean;
+  activeSectionUsesOneC: boolean;
   onResetToDemo: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -32,6 +33,7 @@ const NAV_ITEMS: Array<{
   { id: 'users', label: 'Пользователи', icon: Users },
   { id: 'faq', label: 'Частые вопросы', icon: HelpCircle },
   { id: 'bot', label: 'Эффективность бота', icon: Bot },
+  { id: 'sla', label: 'Качество и SLA', icon: Gauge },
   { id: 'tickets', label: 'Таблица обращений', icon: Table2 },
   { id: 'import', label: 'Импорт Excel / CSV', icon: FileSpreadsheet },
 ];
@@ -40,7 +42,7 @@ export function Sidebar({
   activeSection,
   onSelectSection,
   datasetMeta,
-  dashboardUsesOneC,
+  activeSectionUsesOneC,
   onResetToDemo,
   mobileOpen,
   onCloseMobile,
@@ -104,19 +106,19 @@ export function Sidebar({
 
       <div className="app-sidebar-footer p-4 border-t space-y-2.5 shrink-0">
         <div className="text-[10px] font-semibold uppercase tracking-[0.14em]">
-          {dashboardUsesOneC ? 'Источник сводки' : 'Источник данных'}
+          {activeSectionUsesOneC ? 'Источник 1С' : 'Источник данных'}
         </div>
         <div
           className="text-xs font-medium truncate"
-          title={dashboardUsesOneC ? 'Публичный endpoint 1С' : datasetMeta.sourceName}
+          title={activeSectionUsesOneC ? 'Публичный endpoint 1С' : datasetMeta.sourceName}
         >
-          {dashboardUsesOneC
+          {activeSectionUsesOneC
             ? 'Публичный endpoint 1С'
             : datasetMeta.isDemo
               ? 'Тестовый набор (демо)'
               : datasetMeta.sourceName}
         </div>
-        {!dashboardUsesOneC && (
+        {!activeSectionUsesOneC && (
           <div className="flex items-center justify-between text-xs tabular-nums">
             <span>Записей в базе:</span>
             <span className="font-mono-tabular font-medium">
@@ -124,7 +126,7 @@ export function Sidebar({
             </span>
           </div>
         )}
-        {!dashboardUsesOneC && !datasetMeta.isDemo && (
+        {!activeSectionUsesOneC && !datasetMeta.isDemo && (
           <button
             type="button"
             onClick={onResetToDemo}

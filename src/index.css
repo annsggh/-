@@ -327,6 +327,7 @@
 .metric-card--clay { --metric-accent: #c97b5b; }
 .metric-card--plum { --metric-accent: #907da7; }
 .metric-card--ochre { --metric-accent: #c49a52; }
+.metric-card--neutral { --metric-accent: #9da5b3; }
 
 .app-shell table thead tr {
   background: #f6f5f0;
@@ -647,6 +648,7 @@ body {
 .metric-card--clay { --metric-accent: #e67e22; }
 .metric-card--plum { --metric-accent: #2ecc71; }
 .metric-card--ochre { --metric-accent: #e67e22; }
+.metric-card--neutral { --metric-accent: #b0b5c0; }
 
 .app-shell .metric-card--compact {
   min-height: 0;

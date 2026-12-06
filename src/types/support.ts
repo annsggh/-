@@ -67,6 +67,7 @@ export type ActiveSection =
   | 'users'
   | 'faq'
   | 'bot'
+  | 'sla'
   | 'tickets'
   | 'import';
 

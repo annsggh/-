@@ -21,6 +21,11 @@ import { BotEfficiencySection } from './components/BotEfficiencySection';
 import { TicketsTableSection } from './components/TicketsTableSection';
 import { ImportSection } from './components/ImportSection';
 import { OneCAnalyticsSection } from './components/OneCAnalyticsSection';
+import { OneCBotEfficiencySection } from './components/OneCBotEfficiencySection';
+import {
+  DatasetSlaQualitySection,
+  OneCSlaQualitySection,
+} from './components/SlaQualitySection';
 
 const SECTION_TITLES: Record<ActiveSection, string> = {
   overview: 'Главная панель',
@@ -28,6 +33,7 @@ const SECTION_TITLES: Record<ActiveSection, string> = {
   users: 'Пользователи и роли',
   faq: 'Часто задаваемые вопросы',
   bot: 'Эффективность чат-бота',
+  sla: 'Качество ответов и SLA',
   tickets: 'Таблица обращений',
   import: 'Импорт данных из Excel и CSV',
 };
@@ -37,7 +43,8 @@ const SECTION_DESCRIPTIONS: Record<ActiveSection, string> = {
   categories: 'Темы обращений, распределение результатов и точки роста базы знаний.',
   users: 'Кто обращается, с какими вопросами и как работает чат-бот.',
   faq: 'Похожие формулировки и повторяющиеся вопросы в одной аналитике.',
-  bot: 'Автоматические ответы, эскалации и пробелы в базе знаний.',
+  bot: 'Фактические исходы запросов чат-бота без подмены агрегатов отдельными обращениями.',
+  sla: 'Статусы, фактические оценки полезности и временные показатели только при наличии данных.',
   tickets: 'Реестр обращений с быстрым поиском, фильтрами и детализацией.',
   import: 'Подключите собственный файл — обработка остаётся в браузере.',
 };
@@ -68,6 +75,8 @@ export default function App() {
   const [datasetMeta, setDatasetMeta] = useState<DatasetMeta>(INITIAL_DEMO_META);
   const [activeSection, setActiveSection] = useState<ActiveSection>('overview');
   const [dashboardSource, setDashboardSource] = useState<'onec' | 'dataset'>('onec');
+  const [botSource, setBotSource] = useState<'onec' | 'dataset'>('onec');
+  const [slaSource, setSlaSource] = useState<'onec' | 'dataset'>('onec');
   const [filters, setFilters] = useState<FilterState>(() =>
     createDefaultFilters(DEMO_TICKETS)
   );
@@ -83,6 +92,10 @@ export default function App() {
     () => applyTicketFilters(tickets, filters),
     [tickets, filters]
   );
+  const activeSectionUsesOneC =
+    (activeSection === 'overview' && dashboardSource === 'onec') ||
+    (activeSection === 'bot' && botSource === 'onec') ||
+    (activeSection === 'sla' && slaSource === 'onec');
 
   const handleResetFilters = () => {
     setFilters(createDefaultFilters(tickets));
@@ -97,6 +110,8 @@ export default function App() {
     setTickets(importedTickets);
     setDatasetMeta(meta);
     setDashboardSource('dataset');
+    setBotSource('dataset');
+    setSlaSource('dataset');
     setFilters(createDefaultFilters(importedTickets));
     setPinnedTicketIds(null);
     setPinnedLabel(null);
@@ -107,6 +122,8 @@ export default function App() {
     setTickets(DEMO_TICKETS);
     setDatasetMeta(INITIAL_DEMO_META);
     setDashboardSource('dataset');
+    setBotSource('dataset');
+    setSlaSource('dataset');
     setFilters(createDefaultFilters(DEMO_TICKETS));
     setPinnedTicketIds(null);
     setPinnedLabel(null);
@@ -151,7 +168,7 @@ export default function App() {
           setActiveSection(section);
         }}
         datasetMeta={datasetMeta}
-        dashboardUsesOneC={activeSection === 'overview' && dashboardSource === 'onec'}
+        activeSectionUsesOneC={activeSectionUsesOneC}
         onResetToDemo={handleResetToDemo}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -183,7 +200,7 @@ export default function App() {
             <div className="source-pill hidden md:flex items-center gap-2">
               <span className="source-pill__dot" />
               <span>
-                {activeSection === 'overview' && dashboardSource === 'onec'
+                {activeSectionUsesOneC
                   ? 'Живые данные 1С'
                   : datasetMeta.isDemo
                     ? 'Демо-режим'
@@ -217,7 +234,10 @@ export default function App() {
             <div className="page-intro__eyebrow">ПАНЕЛЬ АНАЛИТИКИ</div>
             <h1>{SECTION_TITLES[activeSection]}</h1>
             <p>
-              {activeSection === 'overview' && dashboardSource === 'dataset'
+              {(activeSection === 'overview' ||
+                activeSection === 'bot' ||
+                activeSection === 'sla') &&
+              !activeSectionUsesOneC
                 ? datasetMeta.isDemo
                   ? 'Учебный пример для демонстрации возможностей аналитики.'
                   : `Данные из файла «${datasetMeta.sourceName}» обработаны в браузере.`
@@ -225,27 +245,66 @@ export default function App() {
             </p>
           </div>
 
-          {activeSection === 'overview' && (
-            <div className="flex flex-wrap items-center gap-2" aria-label="Источник главной панели">
-              <span className="mr-1 text-xs font-medium text-slate-500">Источник панели</span>
+          {(activeSection === 'overview' ||
+            activeSection === 'bot' ||
+            activeSection === 'sla') && (
+            <div
+              className="flex flex-wrap items-center gap-2"
+              aria-label={
+                activeSection === 'bot'
+                  ? 'Источник аналитики бота'
+                  : activeSection === 'sla'
+                    ? 'Источник отчёта SLA'
+                    : 'Источник главной панели'
+              }
+            >
+              <span className="mr-1 text-xs font-medium text-slate-500">
+                {activeSection === 'overview'
+                  ? 'Источник панели'
+                  : 'Источник аналитики'}
+              </span>
               <button
                 type="button"
-                aria-pressed={dashboardSource === 'onec'}
-                onClick={() => setDashboardSource('onec')}
+                aria-pressed={
+                  activeSection === 'bot'
+                    ? botSource === 'onec'
+                    : activeSection === 'sla'
+                      ? slaSource === 'onec'
+                      : dashboardSource === 'onec'
+                }
+                onClick={() => {
+                  if (activeSection === 'bot') setBotSource('onec');
+                  else if (activeSection === 'sla') setSlaSource('onec');
+                  else setDashboardSource('onec');
+                }}
                 className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                  dashboardSource === 'onec'
+                  activeSectionUsesOneC
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                Живая сводка 1С
+                {activeSection === 'overview'
+                  ? 'Живая сводка 1С'
+                  : activeSection === 'bot'
+                    ? 'Исходы бота 1С'
+                    : 'Качество и SLA 1С'}
               </button>
               <button
                 type="button"
-                aria-pressed={dashboardSource === 'dataset'}
-                onClick={() => setDashboardSource('dataset')}
+                aria-pressed={
+                  activeSection === 'bot'
+                    ? botSource === 'dataset'
+                    : activeSection === 'sla'
+                      ? slaSource === 'dataset'
+                      : dashboardSource === 'dataset'
+                }
+                onClick={() => {
+                  if (activeSection === 'bot') setBotSource('dataset');
+                  else if (activeSection === 'sla') setSlaSource('dataset');
+                  else setDashboardSource('dataset');
+                }}
                 className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                  dashboardSource === 'dataset'
+                  !activeSectionUsesOneC
                     ? 'border-orange-500 bg-orange-50 text-orange-800'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
@@ -260,7 +319,7 @@ export default function App() {
           )}
 
           {/* Explicit demo / custom dataset notice */}
-          {(activeSection !== 'overview' || dashboardSource === 'dataset') && activeSection !== 'import' && (datasetMeta.isDemo ? (
+          {!activeSectionUsesOneC && activeSection !== 'import' && (datasetMeta.isDemo ? (
             <div className="bg-orange-50/80 border border-orange-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-start sm:items-center gap-2.5 text-orange-950">
                 <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5 sm:mt-0" />
@@ -297,8 +356,7 @@ export default function App() {
           ))}
 
           {/* Global filter bar across analytical views */}
-          {activeSection !== 'import' &&
-            (activeSection !== 'overview' || dashboardSource === 'dataset') && (
+          {activeSection !== 'import' && !activeSectionUsesOneC && (
             <FilterBar
               filters={filters}
               minDate={dateBounds.minDate}
@@ -349,11 +407,22 @@ export default function App() {
           )}
 
           {activeSection === 'bot' && (
+            botSource === 'onec' ? (
+              <OneCBotEfficiencySection />
+            ) : (
             <BotEfficiencySection
               tickets={filteredTickets}
               onFilterByOutcomeAndViewTickets={handleSelectOutcomeFilter}
             />
+            )
           )}
+
+          {activeSection === 'sla' &&
+            (slaSource === 'onec' ? (
+              <OneCSlaQualitySection />
+            ) : (
+              <DatasetSlaQualitySection tickets={filteredTickets} />
+            ))}
 
           {activeSection === 'tickets' && (
             <TicketsTableSection

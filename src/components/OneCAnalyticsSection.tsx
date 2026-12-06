@@ -1,39 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AlertCircle, Database, RefreshCw } from 'lucide-react';
+import { useOneCAnalytics } from '../hooks/useOneCAnalytics';
+import type { AppealAggregate } from '../hooks/useOneCAnalytics';
+import type { TrendSeries } from './charts/MultiSeriesTrendChart';
 
-const DEFAULT_ENDPOINT =
-  import.meta.env.VITE_ONE_C_ANALYTICS_URL ||
-  'https://fiendishly-touched-vireo.cloudpub.ru/InfoBase13/hs/api/analytics';
-
-interface AppealAggregate {
-  date: string;
-  category: string;
-  status: string;
-  rating: string | number | null;
-  count: number;
-}
-
-interface BotQueryAggregate {
-  date: string;
-  outcome: string;
-  count: number;
-}
-
-interface OneCAnalytics {
-  appeals: AppealAggregate[];
-  botQueries: BotQueryAggregate[];
-}
-
-interface CountGroup {
+export interface CountGroup {
   label: string;
   count: number;
-}
-
-interface CategoryTrendSeries {
-  label: string;
-  counts: number[];
-  color: string;
-  dashArray?: string;
 }
 
 type AccentTone = 'green' | 'orange';
@@ -60,70 +33,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'medium',
   timeStyle: 'short',
 });
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function parseAppeal(value: unknown, index: number): AppealAggregate {
-  if (
-    !isRecord(value) ||
-    typeof value.date !== 'string' ||
-    typeof value.category !== 'string' ||
-    typeof value.status !== 'string' ||
-    (value.rating !== null &&
-      value.rating !== undefined &&
-      typeof value.rating !== 'string' &&
-      typeof value.rating !== 'number') ||
-    typeof value.count !== 'number' ||
-    !Number.isFinite(value.count) ||
-    value.count < 0
-  ) {
-    throw new Error(`Некорректная запись обращений №${index + 1}.`);
-  }
-
-  return {
-    date: value.date,
-    category: value.category,
-    status: value.status,
-    rating: value.rating ?? null,
-    count: value.count,
-  };
-}
-
-function parseBotQuery(value: unknown, index: number): BotQueryAggregate {
-  if (
-    !isRecord(value) ||
-    typeof value.date !== 'string' ||
-    typeof value.outcome !== 'string' ||
-    typeof value.count !== 'number' ||
-    !Number.isFinite(value.count) ||
-    value.count < 0
-  ) {
-    throw new Error(`Некорректная запись запросов бота №${index + 1}.`);
-  }
-
-  return {
-    date: value.date,
-    outcome: value.outcome,
-    count: value.count,
-  };
-}
-
-function parseAnalytics(value: unknown): OneCAnalytics {
-  if (
-    !isRecord(value) ||
-    !Array.isArray(value.appeals) ||
-    !Array.isArray(value.botQueries)
-  ) {
-    throw new Error('Ответ должен содержать массивы appeals и botQueries.');
-  }
-
-  return {
-    appeals: value.appeals.map(parseAppeal),
-    botQueries: value.botQueries.map(parseBotQuery),
-  };
-}
 
 function groupCounts<T extends { count: number }>(
   rows: T[],
@@ -197,7 +106,7 @@ function buildCategoryTrends(rows: AppealAggregate[]) {
     dates: orderedDates,
     undatedCount,
     uncategorizedCount,
-    series: categories.map(([label], index) => {
+    series: categories.map(([label], index): TrendSeries => {
       const style = TREND_SERIES_STYLES[index % TREND_SERIES_STYLES.length];
       return {
         label,
@@ -210,7 +119,7 @@ function buildCategoryTrends(rows: AppealAggregate[]) {
   };
 }
 
-function CountBreakdown({
+export function CountBreakdown({
   title,
   groups,
   emptyMessage,
@@ -328,7 +237,7 @@ function DateTrendChart({
   uncategorizedCount,
 }: {
   dates: string[];
-  series: CategoryTrendSeries[];
+  series: TrendSeries[];
   uncategorizedCount: number;
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -596,40 +505,15 @@ function DateTrendChart({
 }
 
 export function OneCAnalyticsSection() {
-  const [endpoint, setEndpoint] = useState(DEFAULT_ENDPOINT);
-  const [analytics, setAnalytics] = useState<OneCAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-
-  const loadAnalytics = async (url: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Сервер ответил статусом ${response.status}.`);
-      }
-
-      const data = parseAnalytics(await response.json());
-      setAnalytics(data);
-      setLastUpdated(new Date());
-    } catch (loadError) {
-      setError(
-        loadError instanceof TypeError
-          ? 'Не удалось подключиться к endpoint. Проверьте адрес, интернет и настройки CORS.'
-          : loadError instanceof Error
-            ? loadError.message
-            : 'Не удалось загрузить данные 1С.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadAnalytics(DEFAULT_ENDPOINT);
-  }, []);
+  const {
+    endpoint,
+    setEndpoint,
+    analytics,
+    loading,
+    error,
+    lastUpdated,
+    refresh,
+  } = useOneCAnalytics();
 
   const categoryTrends = analytics
     ? buildCategoryTrends(analytics.appeals)
@@ -671,7 +555,7 @@ export function OneCAnalyticsSection() {
           </div>
           <button
             type="button"
-            onClick={() => void loadAnalytics(endpoint)}
+            onClick={() => void refresh()}
             disabled={loading || !endpoint.trim()}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
