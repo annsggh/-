@@ -117,7 +117,7 @@ export function DynamicsChart({
             visibleSeries.total ? 'opacity-100 text-slate-700' : 'opacity-40 text-slate-400'
           }`}
         >
-          <span className="w-3 h-0.5 bg-blue-600 inline-block" />
+          <span className="w-3 h-0.5 bg-slate-400 inline-block" />
           <span>Всего обращений</span>
         </button>
         <button
@@ -155,9 +155,9 @@ export function DynamicsChart({
             aria-label="График динамики обращений"
           >
             <defs>
-              <linearGradient id="areaBlue" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2563EB" stopOpacity="0.16" />
-                <stop offset="100%" stopColor="#2563EB" stopOpacity="0.0" />
+              <linearGradient id="areaNeutral" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#B0B5C0" stopOpacity="0.13" />
+                <stop offset="100%" stopColor="#B0B5C0" stopOpacity="0.0" />
               </linearGradient>
             </defs>
 
@@ -172,7 +172,8 @@ export function DynamicsChart({
                     y1={y}
                     x2={width - padRight}
                     y2={y}
-                    stroke="#E2E8F0"
+                    stroke="#B0B5C0"
+                    strokeOpacity="0.28"
                     strokeDasharray={tick === 0 ? undefined : '3 3'}
                     strokeWidth="1"
                   />
@@ -190,15 +191,16 @@ export function DynamicsChart({
 
             {/* Area & lines */}
             {visibleSeries.total && data.length > 1 && (
-              <path d={buildAreaPath((d) => d.total)} fill="url(#areaBlue)" />
+              <path d={buildAreaPath((d) => d.total)} fill="url(#areaNeutral)" />
             )}
 
             {visibleSeries.total && (
               <path
                 d={buildPath((d) => d.total)}
                 fill="none"
-                stroke="#2563EB"
-                strokeWidth="2.25"
+                stroke="#B0B5C0"
+                strokeOpacity="0.9"
+                strokeWidth="2.75"
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -208,7 +210,7 @@ export function DynamicsChart({
               <path
                 d={buildPath((d) => d.botResolved)}
                 fill="none"
-                stroke="#16A34A"
+                stroke="#2ECC71"
                 strokeWidth="2"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -219,7 +221,7 @@ export function DynamicsChart({
               <path
                 d={buildPath((d) => d.escalated + d.unanswered)}
                 fill="none"
-                stroke="#F97316"
+                stroke="#E67E22"
                 strokeWidth="2"
                 strokeDasharray="4 3"
                 strokeLinejoin="round"
@@ -234,7 +236,7 @@ export function DynamicsChart({
                 y1={padTop}
                 x2={getX(hoveredIndex)}
                 y2={padTop + plotHeight}
-                stroke="#94A3B8"
+                stroke="#B0B5C0"
                 strokeWidth="1"
                 strokeDasharray="2 2"
               />
@@ -263,7 +265,7 @@ export function DynamicsChart({
                       cx={cx}
                       cy={getY(d.total)}
                       r={isHovered ? 4.5 : 2.5}
-                      fill="#2563EB"
+                      fill="#B0B5C0"
                       stroke="#FFFFFF"
                       strokeWidth="1.5"
                     />
@@ -273,7 +275,7 @@ export function DynamicsChart({
                       cx={cx}
                       cy={getY(d.botResolved)}
                       r={isHovered ? 4 : 2.2}
-                      fill="#16A34A"
+                      fill="#2ECC71"
                       stroke="#FFFFFF"
                       strokeWidth="1.5"
                     />
@@ -283,7 +285,7 @@ export function DynamicsChart({
                       cx={cx}
                       cy={getY(d.escalated + d.unanswered)}
                       r={isHovered ? 4 : 2.2}
-                      fill="#F97316"
+                      fill="#E67E22"
                       stroke="#FFFFFF"
                       strokeWidth="1.5"
                     />

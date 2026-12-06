@@ -33,7 +33,7 @@ export function OverviewSection({
     <div className="space-y-6">
       {/* KPI row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="metric-card metric-card--emerald bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Общее количество обращений</span>
             <MessageSquareText className="w-4 h-4 text-blue-600" />
@@ -46,7 +46,7 @@ export function OverviewSection({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="metric-card metric-card--clay bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Обработанные обращения</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -59,7 +59,7 @@ export function OverviewSection({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="metric-card metric-card--ochre bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Открытые обращения</span>
             <Clock3 className="w-4 h-4 text-orange-600" />
@@ -72,7 +72,7 @@ export function OverviewSection({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="metric-card metric-card--plum bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Доля ответов</span>
             <TrendingUp className="w-4 h-4 text-blue-600" />

@@ -24,13 +24,22 @@ import { OneCAnalyticsSection } from './components/OneCAnalyticsSection';
 
 const SECTION_TITLES: Record<ActiveSection, string> = {
   overview: 'Главная панель',
-  'onec-analytics': 'Сводка 1С',
   categories: 'Категории обращений',
   users: 'Пользователи и роли',
   faq: 'Часто задаваемые вопросы',
   bot: 'Эффективность чат-бота',
   tickets: 'Таблица обращений',
   import: 'Импорт данных из Excel и CSV',
+};
+
+const SECTION_DESCRIPTIONS: Record<ActiveSection, string> = {
+  overview: 'Живые агрегаты 1С — без превращения групп endpoint в отдельные обращения.',
+  categories: 'Темы обращений, распределение результатов и точки роста базы знаний.',
+  users: 'Кто обращается, с какими вопросами и как работает чат-бот.',
+  faq: 'Похожие формулировки и повторяющиеся вопросы в одной аналитике.',
+  bot: 'Автоматические ответы, эскалации и пробелы в базе знаний.',
+  tickets: 'Реестр обращений с быстрым поиском, фильтрами и детализацией.',
+  import: 'Подключите собственный файл — обработка остаётся в браузере.',
 };
 
 const INITIAL_DEMO_META: DatasetMeta = {
@@ -58,6 +67,7 @@ export default function App() {
   const [tickets, setTickets] = useState<SupportTicket[]>(DEMO_TICKETS);
   const [datasetMeta, setDatasetMeta] = useState<DatasetMeta>(INITIAL_DEMO_META);
   const [activeSection, setActiveSection] = useState<ActiveSection>('overview');
+  const [dashboardSource, setDashboardSource] = useState<'onec' | 'dataset'>('onec');
   const [filters, setFilters] = useState<FilterState>(() =>
     createDefaultFilters(DEMO_TICKETS)
   );
@@ -86,6 +96,7 @@ export default function App() {
   ) => {
     setTickets(importedTickets);
     setDatasetMeta(meta);
+    setDashboardSource('dataset');
     setFilters(createDefaultFilters(importedTickets));
     setPinnedTicketIds(null);
     setPinnedLabel(null);
@@ -95,6 +106,7 @@ export default function App() {
   const handleResetToDemo = () => {
     setTickets(DEMO_TICKETS);
     setDatasetMeta(INITIAL_DEMO_META);
+    setDashboardSource('dataset');
     setFilters(createDefaultFilters(DEMO_TICKETS));
     setPinnedTicketIds(null);
     setPinnedLabel(null);
@@ -128,7 +140,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+    <div className="app-shell min-h-screen flex text-slate-900">
       <Sidebar
         activeSection={activeSection}
         onSelectSection={(section) => {
@@ -139,6 +151,7 @@ export default function App() {
           setActiveSection(section);
         }}
         datasetMeta={datasetMeta}
+        dashboardUsesOneC={activeSection === 'overview' && dashboardSource === 'onec'}
         onResetToDemo={handleResetToDemo}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -146,30 +159,37 @@ export default function App() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="app-topbar sticky top-0 z-30 h-16 px-4 sm:px-7 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              className="app-menu-button lg:hidden p-2 -ml-2 rounded-lg"
               aria-label="Открыть навигацию"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="hidden sm:inline text-slate-500 whitespace-nowrap">
-                Аналитика консультационной поддержки
+            <div className="min-w-0">
+              <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                Консультационная поддержка
               </span>
-              <span className="hidden sm:inline text-slate-300" aria-hidden="true">
-                /
-              </span>
-              <h1 className="font-display font-semibold text-slate-900 truncate">
+              <span className="block text-sm font-semibold text-slate-800 truncate">
                 {SECTION_TITLES[activeSection]}
-              </h1>
+              </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <div className="source-pill hidden md:flex items-center gap-2">
+              <span className="source-pill__dot" />
+              <span>
+                {activeSection === 'overview' && dashboardSource === 'onec'
+                  ? 'Живые данные 1С'
+                  : datasetMeta.isDemo
+                    ? 'Демо-режим'
+                    : 'Ваши данные'}
+              </span>
+            </div>
             {!datasetMeta.isDemo && (
               <button
                 type="button"
@@ -183,7 +203,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveSection('import')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap"
+              className="app-import-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white rounded-lg transition-colors whitespace-nowrap"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Импорт Excel / CSV</span>
@@ -192,9 +212,55 @@ export default function App() {
         </header>
 
         {/* Main content viewport */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-5">
+        <main className="app-main flex-1 p-4 sm:p-7 max-w-[1600px] w-full mx-auto space-y-5">
+          <div className="page-intro">
+            <div className="page-intro__eyebrow">ПАНЕЛЬ АНАЛИТИКИ</div>
+            <h1>{SECTION_TITLES[activeSection]}</h1>
+            <p>
+              {activeSection === 'overview' && dashboardSource === 'dataset'
+                ? datasetMeta.isDemo
+                  ? 'Учебный пример для демонстрации возможностей аналитики.'
+                  : `Данные из файла «${datasetMeta.sourceName}» обработаны в браузере.`
+                : SECTION_DESCRIPTIONS[activeSection]}
+            </p>
+          </div>
+
+          {activeSection === 'overview' && (
+            <div className="flex flex-wrap items-center gap-2" aria-label="Источник главной панели">
+              <span className="mr-1 text-xs font-medium text-slate-500">Источник панели</span>
+              <button
+                type="button"
+                aria-pressed={dashboardSource === 'onec'}
+                onClick={() => setDashboardSource('onec')}
+                className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                  dashboardSource === 'onec'
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                Живая сводка 1С
+              </button>
+              <button
+                type="button"
+                aria-pressed={dashboardSource === 'dataset'}
+                onClick={() => setDashboardSource('dataset')}
+                className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                  dashboardSource === 'dataset'
+                    ? 'border-orange-500 bg-orange-50 text-orange-800'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <span className="block max-w-[260px] truncate">
+                  {datasetMeta.isDemo
+                    ? 'Тестовые данные'
+                    : `Файл · ${datasetMeta.sourceName}`}
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* Explicit demo / custom dataset notice */}
-          {activeSection !== 'onec-analytics' && (datasetMeta.isDemo ? (
+          {(activeSection !== 'overview' || dashboardSource === 'dataset') && activeSection !== 'import' && (datasetMeta.isDemo ? (
             <div className="bg-orange-50/80 border border-orange-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-start sm:items-center gap-2.5 text-orange-950">
                 <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5 sm:mt-0" />
@@ -231,7 +297,8 @@ export default function App() {
           ))}
 
           {/* Global filter bar across analytical views */}
-          {activeSection !== 'import' && activeSection !== 'onec-analytics' && (
+          {activeSection !== 'import' &&
+            (activeSection !== 'overview' || dashboardSource === 'dataset') && (
             <FilterBar
               filters={filters}
               minDate={dateBounds.minDate}
@@ -248,7 +315,7 @@ export default function App() {
           )}
 
           {/* Active section */}
-          {activeSection === 'overview' && (
+          {activeSection === 'overview' && dashboardSource === 'dataset' && (
             <OverviewSection
               tickets={filteredTickets}
               onNavigate={setActiveSection}
@@ -256,7 +323,9 @@ export default function App() {
             />
           )}
 
-          {activeSection === 'onec-analytics' && <OneCAnalyticsSection />}
+          {activeSection === 'overview' && dashboardSource === 'onec' && (
+            <OneCAnalyticsSection />
+          )}
 
           {activeSection === 'categories' && (
             <CategoriesSection

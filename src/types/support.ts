@@ -63,7 +63,6 @@ export interface FilterState {
 
 export type ActiveSection =
   | 'overview'
-  | 'onec-analytics'
   | 'categories'
   | 'users'
   | 'faq'

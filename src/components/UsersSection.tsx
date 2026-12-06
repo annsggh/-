@@ -7,7 +7,7 @@ interface UsersSectionProps {
   onFilterByRoleAndViewTickets: (role: UserRole) => void;
 }
 
-const ROLE_COLORS = ['#2563EB', '#16A34A', '#EA580C'];
+const ROLE_COLORS = ['#2ECC71', '#E67E22', '#B0B5C0'];
 
 export function UsersSection({
   tickets,
