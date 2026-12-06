@@ -20,9 +20,11 @@ import { FaqSection } from './components/FaqSection';
 import { BotEfficiencySection } from './components/BotEfficiencySection';
 import { TicketsTableSection } from './components/TicketsTableSection';
 import { ImportSection } from './components/ImportSection';
+import { OneCAnalyticsSection } from './components/OneCAnalyticsSection';
 
 const SECTION_TITLES: Record<ActiveSection, string> = {
   overview: 'Главная панель',
+  'onec-analytics': 'Сводка 1С',
   categories: 'Категории обращений',
   users: 'Пользователи и роли',
   faq: 'Часто задаваемые вопросы',
@@ -192,7 +194,7 @@ export default function App() {
         {/* Main content viewport */}
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-5">
           {/* Explicit demo / custom dataset notice */}
-          {datasetMeta.isDemo ? (
+          {activeSection !== 'onec-analytics' && (datasetMeta.isDemo ? (
             <div className="bg-orange-50/80 border border-orange-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-start sm:items-center gap-2.5 text-orange-950">
                 <Info className="w-4 h-4 text-orange-600 shrink-0 mt-0.5 sm:mt-0" />
@@ -226,10 +228,10 @@ export default function App() {
                 Вернуться к тестовым данным
               </button>
             </div>
-          )}
+          ))}
 
           {/* Global filter bar across analytical views */}
-          {activeSection !== 'import' && (
+          {activeSection !== 'import' && activeSection !== 'onec-analytics' && (
             <FilterBar
               filters={filters}
               minDate={dateBounds.minDate}
@@ -253,6 +255,8 @@ export default function App() {
               onSelectCategoryFilter={handleSelectCategoryFilter}
             />
           )}
+
+          {activeSection === 'onec-analytics' && <OneCAnalyticsSection />}
 
           {activeSection === 'categories' && (
             <CategoriesSection

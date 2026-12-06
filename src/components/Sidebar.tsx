@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bot,
+  Database,
   FileSpreadsheet,
   FolderKanban,
   HelpCircle,
@@ -27,6 +28,7 @@ const NAV_ITEMS: Array<{
   icon: typeof LayoutDashboard;
 }> = [
   { id: 'overview', label: 'Главная панель', icon: LayoutDashboard },
+  { id: 'onec-analytics', label: 'Сводка 1С', icon: Database },
   { id: 'categories', label: 'Категории', icon: FolderKanban },
   { id: 'users', label: 'Пользователи', icon: Users },
   { id: 'faq', label: 'Частые вопросы', icon: HelpCircle },
@@ -96,17 +98,28 @@ export function Sidebar({
       </nav>
 
       <div className="p-4 border-t border-slate-200 bg-slate-50/70 space-y-2.5 shrink-0">
-        <div className="text-xs text-slate-500">Источник данных</div>
-        <div className="text-xs font-medium text-slate-900 truncate" title={datasetMeta.sourceName}>
-          {datasetMeta.isDemo ? 'Тестовый набор (демо)' : datasetMeta.sourceName}
+        <div className="text-xs text-slate-500">
+          {activeSection === 'onec-analytics' ? 'Источник сводки' : 'Источник данных'}
         </div>
-        <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
-          <span>Записей в базе:</span>
-          <span className="font-mono-tabular font-medium text-slate-900">
-            {datasetMeta.totalRows}
-          </span>
+        <div
+          className="text-xs font-medium text-slate-900 truncate"
+          title={activeSection === 'onec-analytics' ? 'Публичный endpoint 1С' : datasetMeta.sourceName}
+        >
+          {activeSection === 'onec-analytics'
+            ? 'Публичный endpoint 1С'
+            : datasetMeta.isDemo
+              ? 'Тестовый набор (демо)'
+              : datasetMeta.sourceName}
         </div>
-        {!datasetMeta.isDemo && (
+        {activeSection !== 'onec-analytics' && (
+          <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
+            <span>Записей в базе:</span>
+            <span className="font-mono-tabular font-medium text-slate-900">
+              {datasetMeta.totalRows}
+            </span>
+          </div>
+        )}
+        {activeSection !== 'onec-analytics' && !datasetMeta.isDemo && (
           <button
             type="button"
             onClick={onResetToDemo}
